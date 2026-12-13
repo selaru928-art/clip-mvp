@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip Studio MVP (Test)</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f1115; color: #f3f4f6; margin: 0; padding: 16px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .card { background: #181b22; border: 1px solid #2a2f3a; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    h1, h2, h3 { margin-top: 0; }
+    input, textarea, select, button {
+      width: 100%; box-sizing: border-box; margin-top: 8px; margin-bottom: 12px;
+      padding: 10px; border-radius: 8px; border: 1px solid #343b49; background: #101318; color: #fff;
+    }
+    button { background: #2563eb; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .campaign-item { border: 1px solid #2a2f3a; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #13161c; }
+    .badge { display: inline-block; background: #1e293b; color: #93c5fd; padding: 4px 8px; border-radius: 6px; font-size: 12px; margin-right: 6px; }
+    .clip-box { border: 1px dashed #3b82f6; border-radius: 10px; padding: 12px; margin-top: 10px; background: #121722; }
+    .muted { color: #9ca3af; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Clipping MVP — Campanii & Test</h1>
+    <p class="muted">Rulează fără bază de date și fără cheie API. Datele se salvează local în browserul tău.</p>
+
+    <div class="card">
+      <h2>1. Adaugă o campanie (ex. de pe farmos.ro)</h2>
+      <form id="campaignForm">
+        <label>Nume campanie</label>
+        <input type="text" id="campName" placeholder="Ex: Podcast / Piesă / Brand X" required />
+
+        <label>Tarif (lei sau € per 1.000 views)</label>
+        <input type="text" id="campRate" placeholder="Ex: 2 lei / 1K views" required />
+
+        <label>Reguli, hashtag-uri, cod sau sunet obligatoriu</label>
+        <textarea id="campRules" rows="3" placeholder="Ex: Folosește sunetul oficial, pune codul XYZ pe ecran, include #clipping" required></textarea>
+
+        <button type="submit">Salvează campania</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>2. Alege campania și generează clipuri (mod test)</h2>
+      <label>Campanie activă</label>
+      <select id="campaignSelect"></select>
+
+      <label>Link video sau idee / text sursă</label>
+      <input type="text" id="videoInput" placeholder="Ex: https://youtube.com/watch?v=... sau moment din episod" />
+
+      <button id="generateBtn" type="button">Generează clipuri (simulare)</button>
+
+      <div id="resultsArea"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Campanii salvate</h2>
+      <div id="campaignsList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "clip_mvp_campaigns_v1";
+
+    const defaultCampaigns = [
+      {
+        id: crypto.randomUUID(),
+        name: "Campanie Exemplu #1",
+        rate: "2 lei / 1K views",
+        rules: "Hook puternic în primele 2 secunde, subtitrări clare, include hashtag-ul campaniei."
+      }
+    ];
+
+    function loadCampaigns() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultCampaigns));
+        return defaultCampaigns;
+      }
+      return JSON.parse(raw);
+    }
+
+    function saveCampaigns(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderCampaigns() {
+      const campaigns = loadCampaigns();
+      const select = document.getElementById("campaignSelect");
+      const listEl = document.getElementById("campaignsList");
+
+      select.innerHTML = "";
+      listEl.innerHTML = "";
+
+      campaigns.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = `${c.name} (${c.rate})`;
+        select.appendChild(opt);
+
+        const div = document.createElement("div");
+        div.className = "campaign-item";
+        div.innerHTML = `
+          <div><strong>${c.name}</strong> <span class="badge">${c.rate}</span></div>
+          <p class="muted" style="margin:6px 0 0;">Reguli: ${c.rules}</p>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    document.getElementById("campaignForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("campName").value.trim();
+      const rate = document.getElementById("campRate").value.trim();
+      const rules = document.getElementById("campRules").value.trim();
+      if (!name || !rate || !rules) return;
+
+      const campaigns = loadCampaigns();
+      campaigns.unshift({ id: crypto.randomUUID(), name, rate, rules });
+      saveCampaigns(campaigns);
+      renderCampaigns();
+      e.target.reset();
+    });
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      const campaigns = loadCampaigns();
+      const selectedId = document.getElementById("campaignSelect").value;
+      const camp = campaigns.find((c) => c.id === selectedId) || campaigns[0];
+      const source = document.getElementById("videoInput").value.trim() || "Material video de test";
+
+      const results = [
+        {
+          title: "Clip #1 — Hook direct & concluzie clară (00:42 - 01:18)",
+          score: 88,
+          reason: "Începe cu o afirmație contraintuitivă și are ritm bun fără pauze lungi.",
+          check: `Verificare reguli (${camp.name}): Atenție să respecți: "${camp.rules}"`,
+          desc: `Aici a fost momentul cheie din "${source}". Ce părere ai? #clipping #tiktokromania`
+        },
+        {
+          title: "Clip #2 — Moment de reacție / dezbatere (04:10 - 04:48)",
+          score: 79,
+          reason: "Bun pentru comentarii și distribuiri, dar verifică să nu fie tăiat la mijlocul ideii.",
+          check: `Verificare reguli (${camp.name}): Verifică cerințele înainte de postare.`,
+          desc: `Nu mă așteptam să spună asta pe tema "${camp.name}". Urmărește până la final!`
+        }
+      ];
+
+      const area = document.getElementById("resultsArea");
+      area.innerHTML = "<h3>Rezultate simulate (gata de verificat logica)</h3>";
+
+      results.forEach((r) => {
+        const box = document.createElement("div");
+        box.className = "clip-box";
+        box.innerHTML = `
+          <div><strong>${r.title}</strong> <span class="badge">Scor: ${r.score}/100</span></div>
+          <p class="muted">${r.reason}</p>
+          <p><strong>Status reguli:</strong> ${r.check}</p>
+          <p><strong>Descriere propusă:</strong> ${r.desc}</p>
+        `;
+        area.appendChild(box);
+      });
+    });
+
+    renderCampaigns();
+  </script>
+</body>
+</html>
